@@ -219,6 +219,25 @@ impl MappedType {
         errors
     }
 
+    /// Match class-validator's per-property shape. The legacy `validate`
+    /// method retains its original one-entry-per-failed-rule behavior.
+    pub fn validate_grouped(&self, instance: &Map<String, Value>) -> Vec<ValidationError> {
+        let mut by_property = IndexMap::<String, IndexMap<String, String>>::new();
+        for error in self.validate(instance) {
+            by_property
+                .entry(error.property_name)
+                .or_default()
+                .extend(error.constraints);
+        }
+        by_property
+            .into_iter()
+            .map(|(property_name, constraints)| ValidationError {
+                property_name,
+                constraints,
+            })
+            .collect()
+    }
+
     fn should_skip_validation(&self, property_name: &str, value: Option<&Value>) -> bool {
         self.validation_metadata.iter().any(|metadata| {
             metadata.property_name == property_name

@@ -30,3 +30,50 @@ pub fn PartialType(class_ref: &MappedType, options: PartialTypeOptions) -> Mappe
 
     partial_class_type
 }
+
+/// Make Swagger-inherited top-level properties optional on an explicit inline
+/// object schema while preserving the mapped validation metadata.
+pub fn PartialTypeWithSchema(
+    class_ref: &MappedType,
+    schema: &serde_json::Map<String, serde_json::Value>,
+    options: PartialTypeOptions,
+) -> Result<(MappedType, serde_json::Map<String, serde_json::Value>), PartialTypeSchemaError> {
+    if schema.get("type").and_then(serde_json::Value::as_str) != Some("object")
+        || schema
+            .get("properties")
+            .is_some_and(|props| !props.is_object())
+        || [
+            "$ref",
+            "allOf",
+            "anyOf",
+            "oneOf",
+            "not",
+            "if",
+            "then",
+            "else",
+            "dependentRequired",
+            "dependentSchemas",
+        ]
+        .iter()
+        .any(|key| schema.contains_key(*key))
+    {
+        return Err(PartialTypeSchemaError);
+    }
+    let mut partial = schema.clone();
+    partial.remove("required");
+    Ok((PartialType(class_ref, options), partial))
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct PartialTypeSchemaError;
+
+impl std::fmt::Display for PartialTypeSchemaError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(
+            f,
+            "PartialType needs an inline object schema without root references or composition"
+        )
+    }
+}
+
+impl std::error::Error for PartialTypeSchemaError {}

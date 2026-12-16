@@ -18,7 +18,9 @@ pub use mapped_type_interface::{
     ValidationMetadata, ValidationRule,
 };
 pub use omit_type_helper::OmitType;
-pub use partial_type_helper::{PartialType, PartialTypeOptions};
+pub use partial_type_helper::{
+    PartialType, PartialTypeOptions, PartialTypeSchemaError, PartialTypeWithSchema,
+};
 pub use pick_type_helper::PickType;
 pub use type_helpers_utils::{
     applyIsOptionalDecorator, applyValidateIfDefinedDecorator, inheritPropertyInitializers,
